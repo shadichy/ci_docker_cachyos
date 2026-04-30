@@ -12,43 +12,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install Buildah
         run: |
           apt-get update
-          apt-get install -y sudo nftables iptables slirp4netns uidmap
-          useradd -u 1001 -m runner || true
-          echo "runner ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
-          mkdir -p /run/user/1001 /root/setup-docker-action
-          chown -R 1001:1001 /run/user/1001 /root/setup-docker-action /home/runner
-          echo "XDG_RUNTIME_DIR=/run/user/1001" >> $GITHUB_ENV
-
-      - name: Set up Docker
-        uses: https://github.com/docker/setup-docker-action@v4
-        env:
-          HOME: /home/runner
-          XDG_RUNTIME_DIR: /run/user/1001
-        with:
-          rootless: true
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+          apt-get install -y buildah
 
       - name: Prepare Registry URL
         run: |
           REGISTRY=$(echo "${{ github.server_url }}" | sed -e 's|^https\?://||')
           echo "REGISTRY=${REGISTRY}" >> $GITHUB_ENV
 
-      - name: Login to Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.repository_owner }}
-          password: ${{ github.token }}
-
-      - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: ./ci/docker/cachyos
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/cachyos-ci:latest
+      - name: Build and Push with Buildah
+        run: |
+          # Use vfs storage driver for maximum compatibility in restricted containers
+          BUILDAH_OPTS="--storage-driver vfs"
+          IMAGE_NAME="cachyos-ci:latest"
+          DEST_TAG="${{ env.REGISTRY }}/${{ github.repository_owner }}/cachyos-ci:latest"
+          
+          echo "Building image..."
+          buildah bud $BUILDAH_OPTS -t $IMAGE_NAME -f ./ci/docker/cachyos/Dockerfile ./ci/docker/cachyos
+          
+          echo "Logging into registry ${{ env.REGISTRY }}..."
+          buildah login $BUILDAH_OPTS -u ${{ github.repository_owner }} -p ${{ github.token }} ${{ env.REGISTRY }}
+          
+          echo "Pushing image to $DEST_TAG..."
+          buildah push $BUILDAH_OPTS $IMAGE_NAME docker://$DEST_TAG
