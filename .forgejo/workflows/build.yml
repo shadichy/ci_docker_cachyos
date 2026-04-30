@@ -12,28 +12,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Buildah
-        run: |
-          apt-get update
-          apt-get install -y buildah
-
       - name: Prepare Registry URL
         run: |
           REGISTRY=$(echo "${{ github.server_url }}" | sed -e 's|^https\?://||')
           echo "REGISTRY=${REGISTRY}" >> $GITHUB_ENV
 
-      - name: Build and Push with Buildah
+      - name: Build and Push with Kaniko
         run: |
-          # Use vfs storage driver for maximum compatibility in restricted containers
-          BUILDAH_OPTS="--storage-driver vfs"
-          IMAGE_NAME="cachyos-ci:latest"
-          DEST_TAG="${{ env.REGISTRY }}/${{ github.repository_owner }}/cachyos-ci:latest"
+          echo "Downloading Kaniko executor..."
+          curl -sLO https://github.com/GoogleContainerTools/kaniko/releases/latest/download/executor
+          chmod +x executor
           
-          echo "Building image..."
-          buildah bud $BUILDAH_OPTS -t $IMAGE_NAME -f ./ci/docker/cachyos/Dockerfile ./ci/docker/cachyos
+          echo "Setting up registry authentication..."
+          mkdir -p ~/.docker
+          # Create docker config with base64 encoded credentials
+          AUTH=$(echo -n "${{ github.repository_owner }}:${{ github.token }}" | base64)
+          echo "{\"auths\":{\"${{ env.REGISTRY }}\":{\"auth\":\"$AUTH\"}}}" > ~/.docker/config.json
           
-          echo "Logging into registry ${{ env.REGISTRY }}..."
-          buildah login $BUILDAH_OPTS -u ${{ github.repository_owner }} -p ${{ github.token }} ${{ env.REGISTRY }}
-          
-          echo "Pushing image to $DEST_TAG..."
-          buildah push $BUILDAH_OPTS $IMAGE_NAME docker://$DEST_TAG
+          echo "Starting Kaniko build..."
+          # We use --no-push if you want to test, but here we want to push
+          # --context is the directory containing the Dockerfile and files
+          # --dockerfile is the path to the Dockerfile
+          ./executor \
+            --context "${{ github.workspace }}/ci/docker/cachyos" \
+            --dockerfile "${{ github.workspace }}/ci/docker/cachyos/Dockerfile" \
+            --destination "${{ env.REGISTRY }}/${{ github.repository_owner }}/cachyos-ci:latest" \
+            --cache=true \
+            --cleanup
