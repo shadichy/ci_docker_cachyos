@@ -12,10 +12,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install sudo
+      - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y sudo
+          apt-get install -y sudo nftables iptables
 
       - name: Set up Docker
         uses: https://github.com/docker/setup-docker-action@v4
