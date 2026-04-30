@@ -12,6 +12,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Docker
+        run: |
+          apt-get update
+          apt-get install -y docker.io docker-buildx
+
       - name: Prepare Registry URL
         run: |
           REGISTRY=$(echo "${{ github.server_url }}" | sed -e 's|^https\?://||')
