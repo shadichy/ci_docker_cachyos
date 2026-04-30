@@ -18,6 +18,9 @@ jobs:
           apt-get install -y sudo nftables iptables slirp4netns uidmap
           useradd -u 1001 -m runner || true
           echo "runner ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+          mkdir -p /run/user/1001
+          chown 1001:1001 /run/user/1001
+          echo "XDG_RUNTIME_DIR=/run/user/1001" >> $GITHUB_ENV
 
       - name: Set up Docker
         uses: https://github.com/docker/setup-docker-action@v4
