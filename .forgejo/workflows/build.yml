@@ -15,7 +15,10 @@ jobs:
       - name: Install Docker
         run: |
           apt-get update
-          apt-get install -y docker.io docker-buildx
+          apt-get install -y docker.io
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Prepare Registry URL
         run: |
