@@ -16,6 +16,8 @@ jobs:
         run: |
           apt-get update
           apt-get install -y sudo nftables iptables slirp4netns uidmap
+          useradd -u 1001 -m runner || true
+          echo "runner ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
       - name: Set up Docker
         uses: https://github.com/docker/setup-docker-action@v4
