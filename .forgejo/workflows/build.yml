@@ -12,6 +12,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y curl ca-certificates
+
       - name: Prepare Registry URL
         run: |
           REGISTRY=$(echo "${{ github.server_url }}" | sed -e 's|^https\?://||')
