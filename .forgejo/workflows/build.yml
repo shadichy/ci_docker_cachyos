@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: cachy
+    runs-on: node
     steps:
       - name: Checkout
         uses: actions/checkout@v4
