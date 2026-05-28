@@ -1,4 +1,4 @@
-FROM cachyos/cachyos:latest
+FROM cachyos/cachyos-v3:latest
 
 # Setup Chaotic AUR keys
 RUN pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com
